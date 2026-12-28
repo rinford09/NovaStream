@@ -883,4 +883,10 @@
     <string name="anime_filter_year">Year</string>
     <string name="anime_filter_studio">Studio</string>
     <string name="anime_filter_genres">Genres</string>
+    <string name="download_provider_1dm">1DM</string>
+    <string name="episode_action_download_via_1dm">Download via 1DM</string>
+    <string name="direct_link_open_1dm">Open in 1DM</string>
+    <string name="one_dm_not_installed">1DM is not installed. Link copied.</string>
+    <string name="one_dm_failed">Could not open 1DM. Link copied.</string>
+    <string name="one_dm_batch_resolving_title">Resolving links for 1DM</string>
 </resources>

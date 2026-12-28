@@ -167,6 +167,7 @@ object SettingsGeneralScreen : SearchableSettings {
                             ExternalDownloadHelper.DOWNLOAD_PROVIDER_INTERNAL to stringResource(R.string.download_provider_internal),
                             ExternalDownloadHelper.DOWNLOAD_PROVIDER_AB_DOWNLOAD_MANAGER to stringResource(R.string.download_provider_ab_download_manager),
                             ExternalDownloadHelper.DOWNLOAD_PROVIDER_ADM to stringResource(R.string.download_provider_adm),
+                            ExternalDownloadHelper.DOWNLOAD_PROVIDER_1DM to stringResource(R.string.download_provider_1dm),
                             ExternalDownloadHelper.DOWNLOAD_PROVIDER_DIRECT_LINK to stringResource(R.string.download_provider_direct_link),
                             ExternalDownloadHelper.DOWNLOAD_PROVIDER_ALWAYS_ASK to stringResource(R.string.download_provider_ask),
                         ),

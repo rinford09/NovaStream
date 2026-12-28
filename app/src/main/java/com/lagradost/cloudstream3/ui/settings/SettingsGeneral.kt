@@ -392,6 +392,7 @@ class SettingsGeneral : BasePreferenceFragmentCompat() {
             ExternalDownloadHelper.DOWNLOAD_PROVIDER_INTERNAL to getString(R.string.download_provider_internal),
             ExternalDownloadHelper.DOWNLOAD_PROVIDER_AB_DOWNLOAD_MANAGER to getString(R.string.download_provider_ab_download_manager),
             ExternalDownloadHelper.DOWNLOAD_PROVIDER_ADM to getString(R.string.download_provider_adm),
+            ExternalDownloadHelper.DOWNLOAD_PROVIDER_1DM to getString(R.string.download_provider_1dm),
             ExternalDownloadHelper.DOWNLOAD_PROVIDER_DIRECT_LINK to getString(R.string.download_provider_direct_link),
             ExternalDownloadHelper.DOWNLOAD_PROVIDER_ALWAYS_ASK to getString(R.string.download_provider_ask),
         )

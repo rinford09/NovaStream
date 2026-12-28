@@ -26,6 +26,14 @@ object ExternalDownloadHelper {
     const val DOWNLOAD_PROVIDER_DIRECT_LINK = 2
     const val DOWNLOAD_PROVIDER_ALWAYS_ASK = 3
     const val DOWNLOAD_PROVIDER_AB_DOWNLOAD_MANAGER = 4
+    const val DOWNLOAD_PROVIDER_1DM = 5
+
+    private const val ONE_DM_ACTIVITY = "idm.internet.download.manager.Downloader"
+    private val ONE_DM_PACKAGES = listOf(
+        "idm.internet.download.manager.plus",
+        "idm.internet.download.manager",
+        "idm.internet.download.manager.adm.lite"
+    )
 
     const val AB_DOWNLOAD_MANAGER_PACKAGE = "com.abdownloadmanager"
 
@@ -61,6 +69,82 @@ object ExternalDownloadHelper {
             } catch (e: PackageManager.NameNotFoundException) {}
         }
         return null
+    }
+
+    fun getInstalled1dmPackage(context: Context): String? = ONE_DM_PACKAGES.firstOrNull { pkg ->
+        try {
+            context.packageManager.getPackageInfo(pkg, 0)
+            true
+        } catch (e: PackageManager.NameNotFoundException) {
+            false
+        }
+    }
+
+    private fun build1dmIntent(packageName: String, url: String, headers: Map<String, String>?): Intent {
+        val all = headers.orEmpty()
+        fun header(name: String) = all.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value
+        return Intent(Intent.ACTION_VIEW).apply {
+            component = ComponentName(packageName, ONE_DM_ACTIVITY)
+            data = Uri.parse(url)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            putExtra("extra_useragent", header("user-agent") ?: USER_AGENT)
+            header("referer")?.let { putExtra("extra_referer", it) }
+            header("cookie")?.let { putExtra("extra_cookies", it) }
+            if (all.isNotEmpty()) {
+                putExtra("extra_headers", Bundle().apply { all.forEach { (k, v) -> putString(k, v) } })
+            }
+        }
+    }
+
+    /** Sends a single link to 1DM / 1DM+ / 1DM Lite. */
+    fun launch1dmDownload(
+        context: Context,
+        url: String,
+        fileName: String,
+        headers: Map<String, String>? = null
+    ) {
+        val pkg = getInstalled1dmPackage(context)
+        if (pkg == null) {
+            clipboardHelper(txt(R.string.direct_download_link_title), url)
+            showToast(R.string.one_dm_not_installed, Toast.LENGTH_LONG)
+            return
+        }
+        val displayName = if (fileName.contains('.')) fileName else "$fileName.mp4"
+        try {
+            context.startActivity(
+                build1dmIntent(pkg, url, headers).putExtra("extra_filename", displayName)
+            )
+        } catch (e: Exception) {
+            logError(e)
+            clipboardHelper(txt(R.string.direct_download_link_title), url)
+            showToast(R.string.one_dm_failed, Toast.LENGTH_LONG)
+        }
+    }
+
+    /** Sends several links to 1DM at once. 1DM applies one set of headers to the whole batch. */
+    fun launch1dmBatchDownload(
+        context: Context,
+        urls: List<String>,
+        fileNames: List<String>,
+        headers: Map<String, String>? = null
+    ) {
+        if (urls.isEmpty()) return
+        clipboardHelper(txt(R.string.download_all), urls.joinToString("\n"))
+
+        val pkg = getInstalled1dmPackage(context)
+        if (pkg == null) {
+            showToast(context.getString(R.string.adm_batch_copied_clipboard, urls.size), Toast.LENGTH_LONG)
+            return
+        }
+        try {
+            context.startActivity(build1dmIntent(pkg, urls.first(), headers).apply {
+                putStringArrayListExtra("url_list", ArrayList(urls))
+                putStringArrayListExtra("url_list.filename", ArrayList(fileNames))
+            })
+        } catch (e: Exception) {
+            logError(e)
+            showToast(context.getString(R.string.adm_batch_copied_clipboard, urls.size), Toast.LENGTH_LONG)
+        }
     }
 
     private fun getAdmEditorComponent(context: Context, packageName: String): ComponentName? {
@@ -472,6 +556,8 @@ object ExternalDownloadHelper {
         val currentProvider = getDownloadProvider(context)
 
         val neutralTextRes = when {
+            getInstalled1dmPackage(context) != null &&
+                (currentProvider == DOWNLOAD_PROVIDER_1DM || (!hasAb && !hasAdm)) -> R.string.direct_link_open_1dm
             hasAb && !hasAdm -> R.string.direct_link_open_ab
             !hasAb && hasAdm -> R.string.direct_link_open_adm
             hasAb && hasAdm -> {
@@ -489,6 +575,9 @@ object ExternalDownloadHelper {
             }
             .setNeutralButton(neutralTextRes) { _, _ ->
                 when {
+                    getInstalled1dmPackage(context) != null &&
+                        (currentProvider == DOWNLOAD_PROVIDER_1DM || (!hasAb && !hasAdm)) ->
+                        launch1dmDownload(context, url, displayName, headers)
                     hasAb && !hasAdm -> launchABDownload(context, url, displayName, headers)
                     !hasAb && hasAdm -> launchADMDownload(context, url, displayName, headers)
                     hasAb && hasAdm -> {

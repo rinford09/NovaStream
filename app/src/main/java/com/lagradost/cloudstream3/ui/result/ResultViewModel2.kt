@@ -1049,6 +1049,39 @@ class ResultViewModel2 : ViewModel() {
         }
     }
 
+    private fun start1dmDownload(
+        episode: ResultEpisode,
+        link: ExtractorLink,
+        response: LoadResponse,
+    ) {
+        val ctx = activity ?: return
+        val meta = getMeta(
+            episode,
+            response.name,
+            response.apiName,
+            response.posterUrl,
+            response.isMovie(),
+            response.type,
+        )
+        ExternalDownloadHelper.launch1dmDownload(
+            context = ctx,
+            url = link.url,
+            fileName = buildAdmFileName(ctx, meta),
+            headers = link.getAllHeaders().takeIf { it.isNotEmpty() },
+        )
+    }
+
+    private fun downloadVia1dm(episode: ResultEpisode) {
+        val response = currentResponse ?: return
+        acquireSingleLink(
+            episode,
+            LOADTYPE_INAPP_DOWNLOAD,
+            txt(R.string.episode_action_download_via_1dm)
+        ) { (result, index) ->
+            start1dmDownload(episode, result.links[index], response)
+        }
+    }
+
     private fun showDirectLink(
         episode: ResultEpisode,
         link: ExtractorLink,
@@ -1113,6 +1146,8 @@ class ResultViewModel2 : ViewModel() {
         val provider = ExternalDownloadHelper.getDownloadProvider(act)
         val titleRes = if (provider == ExternalDownloadHelper.DOWNLOAD_PROVIDER_AB_DOWNLOAD_MANAGER) {
             R.string.ab_batch_resolving_title
+        } else if (provider == ExternalDownloadHelper.DOWNLOAD_PROVIDER_1DM) {
+            R.string.one_dm_batch_resolving_title
         } else {
             R.string.adm_batch_resolving_title
         }
@@ -1477,6 +1512,7 @@ class ResultViewModel2 : ViewModel() {
                 val orderedUrls = ArrayList<String>()
                 val orderedHeaders = ArrayList<Map<String, String>>()
                 val orderedUrlsForAb = ArrayList<String>()
+                val orderedNames = ArrayList<String>()
 
                 for (index in 0 until total) {
                     val link = resolvedLinksMap[index] ?: continue
@@ -1509,6 +1545,7 @@ class ResultViewModel2 : ViewModel() {
                     }
 
                     orderedUrls.add(url)
+                    orderedNames.add(displayName)
                     orderedUrlsForAb.add(urlWithFilename)
                     orderedHeaders.add(link.getAllHeaders())
                 }
@@ -1535,6 +1572,13 @@ class ResultViewModel2 : ViewModel() {
                             headers = safeHeaders.takeIf { it.isNotEmpty() },
                             itemHeaders = orderedHeaders,
                             safeBatchSize = 5
+                        )
+                    } else if (provider == ExternalDownloadHelper.DOWNLOAD_PROVIDER_1DM) {
+                        ExternalDownloadHelper.launch1dmBatchDownload(
+                            context = act,
+                            urls = orderedUrls,
+                            fileNames = orderedNames,
+                            headers = safeHeaders.takeIf { it.isNotEmpty() }
                         )
                     } else {
                         ExternalDownloadHelper.launchADMBatchDownload(
@@ -2118,6 +2162,7 @@ class ResultViewModel2 : ViewModel() {
                         txt(R.string.episode_action_download_mirror) to ACTION_DOWNLOAD_MIRROR,
                         txt(R.string.episode_action_download_via_ab) to ACTION_DOWNLOAD_EPISODE_VIA_AB_DOWNLOAD_MANAGER,
                         txt(R.string.episode_action_download_via_adm) to ACTION_DOWNLOAD_EPISODE_VIA_ADM,
+                        txt(R.string.episode_action_download_via_1dm) to ACTION_DOWNLOAD_EPISODE_VIA_1DM,
                         txt(R.string.episode_action_show_direct_link) to ACTION_SHOW_DIRECT_LINK,
                         txt(R.string.episode_action_download_subtitle) to ACTION_DOWNLOAD_EPISODE_SUBTITLE_MIRROR,
                         txt(R.string.episode_action_reload_links) to ACTION_RELOAD_EPISODE,
@@ -2224,6 +2269,9 @@ class ResultViewModel2 : ViewModel() {
                     ExternalDownloadHelper.DOWNLOAD_PROVIDER_ADM -> {
                         downloadViaAdm(click.data)
                     }
+                    ExternalDownloadHelper.DOWNLOAD_PROVIDER_1DM -> {
+                        downloadVia1dm(click.data)
+                    }
                     ExternalDownloadHelper.DOWNLOAD_PROVIDER_DIRECT_LINK -> {
                         acquireAndShowDirectLink(click.data)
                     }
@@ -2235,6 +2283,7 @@ class ResultViewModel2 : ViewModel() {
                                 txt(R.string.download_provider_ab_download_manager),
                                 txt(R.string.download_provider_adm),
                                 txt(R.string.download_provider_direct_link),
+                                txt(R.string.download_provider_1dm),
                             )
                         ) { which ->
                             when (which) {
@@ -2242,6 +2291,7 @@ class ResultViewModel2 : ViewModel() {
                                 1 -> downloadViaAb(click.data)
                                 2 -> downloadViaAdm(click.data)
                                 3 -> acquireAndShowDirectLink(click.data)
+                                4 -> downloadVia1dm(click.data)
                             }
                         }
                     }
@@ -2258,6 +2308,7 @@ class ResultViewModel2 : ViewModel() {
                 val dialogTitle = when (provider) {
                     ExternalDownloadHelper.DOWNLOAD_PROVIDER_AB_DOWNLOAD_MANAGER -> txt(R.string.episode_action_download_via_ab)
                     ExternalDownloadHelper.DOWNLOAD_PROVIDER_ADM -> txt(R.string.episode_action_download_via_adm)
+                    ExternalDownloadHelper.DOWNLOAD_PROVIDER_1DM -> txt(R.string.episode_action_download_via_1dm)
                     ExternalDownloadHelper.DOWNLOAD_PROVIDER_DIRECT_LINK -> txt(R.string.episode_action_show_direct_link)
                     else -> txt(R.string.episode_action_download_mirror)
                 }
@@ -2275,6 +2326,9 @@ class ResultViewModel2 : ViewModel() {
                         ExternalDownloadHelper.DOWNLOAD_PROVIDER_ADM -> {
                             startAdmDownload(click.data, chosenLink, response)
                         }
+                        ExternalDownloadHelper.DOWNLOAD_PROVIDER_1DM -> {
+                            start1dmDownload(click.data, chosenLink, response)
+                        }
                         ExternalDownloadHelper.DOWNLOAD_PROVIDER_DIRECT_LINK -> {
                             showDirectLink(click.data, chosenLink, response)
                         }
@@ -2286,6 +2340,7 @@ class ResultViewModel2 : ViewModel() {
                                     txt(R.string.download_provider_ab_download_manager),
                                     txt(R.string.download_provider_adm),
                                     txt(R.string.download_provider_direct_link),
+                                    txt(R.string.download_provider_1dm),
                                 )
                             ) { which ->
                                 when (which) {
@@ -2293,6 +2348,7 @@ class ResultViewModel2 : ViewModel() {
                                     1 -> startAbDownload(click.data, chosenLink, response)
                                     2 -> startAdmDownload(click.data, chosenLink, response)
                                     3 -> showDirectLink(click.data, chosenLink, response)
+                                    4 -> start1dmDownload(click.data, chosenLink, response)
                                 }
                             }
                         }
@@ -2309,6 +2365,10 @@ class ResultViewModel2 : ViewModel() {
 
             ACTION_DOWNLOAD_EPISODE_VIA_ADM -> {
                 downloadViaAdm(click.data)
+            }
+
+            ACTION_DOWNLOAD_EPISODE_VIA_1DM -> {
+                downloadVia1dm(click.data)
             }
 
             ACTION_SHOW_DIRECT_LINK -> {

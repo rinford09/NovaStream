@@ -69,6 +69,7 @@ const val ACTION_MARK_WATCHED_UP_TO_THIS_EPISODE = 19
 const val ACTION_DOWNLOAD_EPISODE_VIA_ADM = 20
 const val ACTION_SHOW_DIRECT_LINK = 21
 const val ACTION_DOWNLOAD_EPISODE_VIA_AB_DOWNLOAD_MANAGER = 22
+const val ACTION_DOWNLOAD_EPISODE_VIA_1DM = 23
 
 data class EpisodeClickEvent(val position: Int?, val action: Int, val data: ResultEpisode) {
     constructor(action: Int, data: ResultEpisode) : this(null, action, data)

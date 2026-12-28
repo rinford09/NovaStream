@@ -140,6 +140,7 @@ open class ResultFragmentPhone : BaseFragment<FragmentResultSwipeBinding>(
         val ctx = context ?: return
         val provider = ExternalDownloadHelper.getDownloadProvider(ctx)
         if (provider == ExternalDownloadHelper.DOWNLOAD_PROVIDER_ADM ||
+            provider == ExternalDownloadHelper.DOWNLOAD_PROVIDER_1DM ||
             provider == ExternalDownloadHelper.DOWNLOAD_PROVIDER_DIRECT_LINK ||
             provider == ExternalDownloadHelper.DOWNLOAD_PROVIDER_AB_DOWNLOAD_MANAGER) {
             processPendingActions()
@@ -1632,6 +1633,7 @@ open class ResultFragmentPhone : BaseFragment<FragmentResultSwipeBinding>(
         val provider = ExternalDownloadHelper.getDownloadProvider(context)
         val positiveBtnRes = when (provider) {
             ExternalDownloadHelper.DOWNLOAD_PROVIDER_AB_DOWNLOAD_MANAGER -> R.string.episode_action_download_via_ab
+            ExternalDownloadHelper.DOWNLOAD_PROVIDER_1DM -> R.string.episode_action_download_via_1dm
             else -> R.string.episode_action_download_via_adm
         }
 
